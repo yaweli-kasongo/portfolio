@@ -24,7 +24,6 @@
         ["Passer au thème sombre", "Switch to dark theme"],
         ["Langue", "Language"],
         ["Parcours", "Career path"],
-        ["Photo de Jeremy Yaweli-Kasongo", "Photo of Jeremy Yaweli-Kasongo"],
 
         /* ---- Titres d'onglet ---- */
         ["Accueil - Portfolio Jeremy Yaweli-Kasongo", "Home - Jeremy Yaweli-Kasongo's Portfolio"],

@@ -269,31 +269,6 @@ body::before {
     color: var(--on-accent);
 }
 
-/* ---------------- PHOTO ---------------- */
-
-.hero-right {
-    display: flex;
-    justify-content: center;
-    animation: fadeUp 1.1s 0.15s ease both;
-}
-
-.photo-frame {
-    width: 320px;
-    height: 320px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--surface);
-    box-shadow: 0 0 60px rgba(var(--accent-rgb), 0.45), 0 30px 60px rgba(0, 0, 0, 0.35);
-}
-
-.photo-frame img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 20%;
-    display: block;
-}
-
 /* ---------------- SECTIONS ---------------- */
 
 .section {
@@ -477,11 +452,6 @@ footer p {
     .hero {
         padding: 64px 22px 56px;
         gap: 40px;
-    }
-
-    .photo-frame {
-        width: 240px;
-        height: 240px;
     }
 
     .section {
@@ -806,33 +776,6 @@ body::after {
 
 @keyframes blink {
     50% { opacity: 0; }
-}
-
-/* Anneau lumineux qui tourne autour de la photo */
-.hero-right {
-    position: relative;
-    padding: 7px;
-}
-
-.hero-right::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg, var(--accent), var(--cyan), rgba(var(--accent-rgb), 0.1), var(--accent));
-    filter: drop-shadow(0 0 20px rgba(var(--accent-rgb), 0.7));
-    animation: spin 6s linear infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
-}
-
-.photo-frame {
-    position: relative;
-    z-index: 1;
-    border: 4px solid var(--bg);
-    box-shadow: 0 0 70px rgba(var(--accent-rgb), 0.45);
 }
 
 /* ---- Titres de sections ---- */
