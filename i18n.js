@@ -270,8 +270,9 @@
         if (saved && SUPPORTED.indexOf(saved) >= 0) {
             initial = saved;
         } else {
+            /* navigateur ni en francais ni en anglais : on affiche l'anglais */
             var nav = ((navigator.language || "fr") + "").toLowerCase().slice(0, 2);
-            if (SUPPORTED.indexOf(nav) >= 0) { initial = nav; }
+            initial = SUPPORTED.indexOf(nav) >= 0 ? nav : "en";
         }
 
         var sel = document.getElementById("lang-select");
