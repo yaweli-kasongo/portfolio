@@ -1,37 +1,3 @@
-(function () {
-    var KEY = "theme";
-    var root = document.documentElement;
-    try {
-        var saved = localStorage.getItem(KEY);
-        if (saved === "light" || saved === "dark") { root.setAttribute("data-theme", saved); }
-    } catch (e) {}
-
-    document.addEventListener("DOMContentLoaded", function () {
-        var btn = document.getElementById("theme-btn");
-        if (!btn) { return; }
-
-        function current() { return root.getAttribute("data-theme") || "dark"; }
-
-        function refresh() {
-            var dark = current() === "dark";
-            btn.textContent = dark ? "\u2600" : "\u263E";
-            var label = dark ? "Passer au thème clair" : "Passer au thème sombre";
-            btn.setAttribute("aria-label", window.i18n ? window.i18n.t(label) : label);
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) { meta.setAttribute("content", dark ? "#2c3786" : "#f4f5ff"); }
-        }
-
-        btn.addEventListener("click", function () {
-            var next = current() === "dark" ? "light" : "dark";
-            root.setAttribute("data-theme", next);
-            try { localStorage.setItem(KEY, next); } catch (e) {}
-            refresh();
-        });
-
-        refresh();
-        document.addEventListener("langchange", refresh);
-    });
-})();
 /* Effets visuels : apparition au defilement et halo qui suit la souris */
 (function () {
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -255,7 +221,7 @@
 
         function readColors() {
             var cs = getComputedStyle(root);
-            dot = cs.getPropertyValue("--cyan-rgb").trim() || "79, 216, 255";
+            dot = cs.getPropertyValue("--accent2-rgb").trim() || "208, 162, 255";
             line = cs.getPropertyValue("--accent-rgb").trim() || "138, 107, 255";
         }
 
@@ -331,12 +297,6 @@
 
         readColors();
         resize();
-
-        /* couleurs du theme clair / sombre */
-        if ("MutationObserver" in window) {
-            new MutationObserver(function () { readColors(); if (still) { draw(); } })
-                .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-        }
 
         if ("ResizeObserver" in window) {
             new ResizeObserver(resize).observe(hero);
