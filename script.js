@@ -121,3 +121,232 @@
         document.addEventListener("langchange", function () { if (dlg.open) { dlg.close(); } });
     });
 })();
+/* Demarrage de l'accueil : ecran YK (~4,5 s), reseau de particules,
+   texte tape lettre par lettre, puis fleche vers les competences */
+(function () {
+    var root = document.documentElement;
+    if (!root.classList.contains("page-home")) { return; }
+
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var INTRO_MS = 4500;   /* duree de l'ecran YK avant son effacement */
+    var FADE_MS = 600;     /* duree de l'effacement */
+
+    /* ajoute tout de suite (script charge dans <head>) pour que l'ecran YK
+       couvre la page des le premier affichage ; sans JavaScript il reste cache */
+    if (!reduce) { root.classList.add("intro", "intro-running"); }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        var hero = document.querySelector(".hero");
+        var canvas = document.querySelector(".hero-particles");
+        if (hero && canvas && canvas.getContext) { startParticles(hero, canvas, reduce); }
+        if (reduce) { return; }
+
+        var pre = document.getElementById("preloader");
+        var arrow = document.querySelector(".scroll-down");
+        var jobs = prepareTyping([
+            [".hero .name", 60],
+            [".hero .role", 35],
+            [".hero .hero-text", 14]
+        ]);
+        var ended = false;
+        var timer = setTimeout(endIntro, INTRO_MS);
+
+        /* un clic, une touche ou la molette font passer l'ecran YK */
+        var SKIP = ["pointerdown", "keydown", "wheel"];
+        SKIP.forEach(function (ev) { document.addEventListener(ev, endIntro, { passive: true }); });
+
+        function endIntro() {
+            if (ended) { return; }
+            ended = true;
+            clearTimeout(timer);
+            SKIP.forEach(function (ev) { document.removeEventListener(ev, endIntro, { passive: true }); });
+            if (pre) { pre.classList.add("is-done"); }
+            setTimeout(function () {
+                root.classList.remove("intro-running");
+                if (pre) { pre.style.display = "none"; }
+                runTyping(jobs);
+                setTimeout(function () { if (arrow) { arrow.classList.add("is-visible"); } }, 700);
+            }, FADE_MS);
+        }
+    });
+
+    /* ---- Texte tape : une couche par-dessus le vrai texte, qui reste en place
+       (la mise en page ne bouge pas et la traduction continue de fonctionner) ---- */
+    function prepareTyping(list) {
+        var jobs = [];
+        list.forEach(function (item) {
+            var el = document.querySelector(item[0]);
+            if (!el) { return; }
+            var layer = document.createElement("span");
+            layer.className = "typed-layer";
+            layer.setAttribute("aria-hidden", "true");
+            el.classList.add("typing");
+            el.appendChild(layer);
+            jobs.push({ el: el, layer: layer, speed: item[1], done: false, timer: null });
+        });
+        /* changement de langue pendant la frappe : on affiche tout de suite le texte complet */
+        document.addEventListener("langchange", function () { jobs.forEach(finish); });
+        return jobs;
+    }
+
+    function fullText(job) {
+        var s = "";
+        Array.prototype.forEach.call(job.el.childNodes, function (n) {
+            if (n !== job.layer) { s += n.textContent; }
+        });
+        return s.replace(/\s+/g, " ").trim();
+    }
+
+    function finish(job) {
+        if (job.done) { return; }
+        job.done = true;
+        clearTimeout(job.timer);
+        if (job.layer.parentNode) { job.layer.parentNode.removeChild(job.layer); }
+        job.el.classList.remove("typing");
+    }
+
+    function runTyping(jobs) {
+        var i = 0;
+        (function next() {
+            var job = jobs[i++];
+            if (!job) { return; }
+            if (job.done) { next(); return; }
+            var text = fullText(job);
+            var k = 0;
+            job.layer.classList.add("is-active");   /* curseur seulement sur le texte en cours */
+            (function tick() {
+                if (job.done) { return; }
+                k++;
+                job.layer.textContent = text.slice(0, k);
+                if (k >= text.length) {
+                    finish(job);
+                    setTimeout(next, 250);
+                    return;
+                }
+                job.timer = setTimeout(tick, job.speed);
+            })();
+        })();
+    }
+
+    /* ---- Reseau de particules dans le fond de l'accueil ---- */
+    function startParticles(hero, canvas, still) {
+        var ctx = canvas.getContext("2d");
+        if (!ctx) { return; }
+        var LINK = 140;        /* distance max pour relier deux points */
+        var REPULSE = 120;     /* rayon autour du curseur */
+        var pts = [], w = 0, h = 0, raf = null, onScreen = true;
+        var mouse = { x: -9999, y: -9999 };
+        var dot = "", line = "";
+
+        function readColors() {
+            var cs = getComputedStyle(root);
+            dot = cs.getPropertyValue("--cyan-rgb").trim() || "79, 216, 255";
+            line = cs.getPropertyValue("--accent-rgb").trim() || "138, 107, 255";
+        }
+
+        function newPoint() {
+            var a = Math.random() * Math.PI * 2;
+            var s = 0.2 + Math.random() * 0.45;
+            return { x: Math.random() * w, y: Math.random() * h, vx: Math.cos(a) * s, vy: Math.sin(a) * s, r: 1 + Math.random() * 1.8 };
+        }
+
+        function resize() {
+            var dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = hero.clientWidth;
+            h = hero.clientHeight;
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            var n = Math.round(Math.max(30, Math.min(120, (w * h) / 9500)));
+            while (pts.length < n) { pts.push(newPoint()); }
+            pts.length = n;
+            pts.forEach(function (p) { p.x = Math.min(p.x, w); p.y = Math.min(p.y, h); });
+            if (still) { draw(); }
+        }
+
+        function move() {
+            pts.forEach(function (p) {
+                var dx = p.x - mouse.x, dy = p.y - mouse.y;
+                var d = Math.sqrt(dx * dx + dy * dy);
+                if (d > 0 && d < REPULSE) {
+                    var f = (REPULSE - d) / REPULSE * 3;
+                    p.x += dx / d * f;
+                    p.y += dy / d * f;
+                }
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < -10) { p.x = w + 10; } else if (p.x > w + 10) { p.x = -10; }
+                if (p.y < -10) { p.y = h + 10; } else if (p.y > h + 10) { p.y = -10; }
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            ctx.lineWidth = 1;
+            for (var i = 0; i < pts.length; i++) {
+                for (var j = i + 1; j < pts.length; j++) {
+                    var dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+                    var d2 = dx * dx + dy * dy;
+                    if (d2 < LINK * LINK) {
+                        ctx.strokeStyle = "rgba(" + line + "," + ((1 - Math.sqrt(d2) / LINK) * 0.45).toFixed(3) + ")";
+                        ctx.beginPath();
+                        ctx.moveTo(pts[i].x, pts[i].y);
+                        ctx.lineTo(pts[j].x, pts[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+            ctx.fillStyle = "rgba(" + dot + ",0.75)";
+            pts.forEach(function (p) {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        function frame() {
+            raf = null;
+            if (!onScreen) { return; }
+            move();
+            draw();
+            raf = requestAnimationFrame(frame);
+        }
+
+        function play() { if (!still && !raf && onScreen) { raf = requestAnimationFrame(frame); } }
+
+        readColors();
+        resize();
+
+        /* couleurs du theme clair / sombre */
+        if ("MutationObserver" in window) {
+            new MutationObserver(function () { readColors(); if (still) { draw(); } })
+                .observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+        }
+
+        if ("ResizeObserver" in window) {
+            new ResizeObserver(resize).observe(hero);
+        } else {
+            window.addEventListener("resize", resize);
+        }
+
+        if (still) { return; }
+
+        /* les points s'ecartent du curseur */
+        hero.addEventListener("pointermove", function (e) {
+            var r = canvas.getBoundingClientRect();
+            mouse.x = e.clientX - r.left;
+            mouse.y = e.clientY - r.top;
+        });
+        hero.addEventListener("pointerleave", function () { mouse.x = mouse.y = -9999; });
+
+        /* pause quand l'accueil n'est plus a l'ecran */
+        if ("IntersectionObserver" in window) {
+            new IntersectionObserver(function (entries) {
+                onScreen = entries[0].isIntersecting;
+                play();
+            }).observe(hero);
+        }
+
+        play();
+    }
+})();
