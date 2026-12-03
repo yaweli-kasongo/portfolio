@@ -1403,7 +1403,8 @@ body:has(dialog[open]) {
 
 /* =====================================================================
    DEMARRAGE DE L'ACCUEIL : ecran YK, particules, texte tape, fleche
-   (classes .intro et .intro-running ajoutees par script.js)
+   (classes .intro, .intro-yk et .intro-running ajoutees par script.js ;
+   .intro-yk seulement a la premiere arrivee de la visite)
    ===================================================================== */
 
 /* ---- Ecran de chargement YK ---- */
@@ -1411,7 +1412,7 @@ body:has(dialog[open]) {
     display: none;
 }
 
-.intro .preloader {
+.intro-yk .preloader {
     position: fixed;
     inset: 0;
     z-index: 2000;
@@ -1423,7 +1424,7 @@ body:has(dialog[open]) {
         var(--bg);
 }
 
-.intro .preloader.is-done {
+.intro-yk .preloader.is-done {
     animation: plHide 0.6s ease forwards;
     pointer-events: none;
 }

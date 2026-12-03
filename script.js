@@ -121,8 +121,9 @@
         document.addEventListener("langchange", function () { if (dlg.open) { dlg.close(); } });
     });
 })();
-/* Demarrage de l'accueil : ecran YK (~4,5 s), reseau de particules,
-   texte tape lettre par lettre, puis fleche vers les competences */
+/* Demarrage de l'accueil : ecran YK (~4,5 s, seulement a la premiere arrivee
+   de la visite), reseau de particules, texte tape lettre par lettre,
+   puis fleche vers les competences */
 (function () {
     var root = document.documentElement;
     if (!root.classList.contains("page-home")) { return; }
@@ -130,10 +131,20 @@
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var INTRO_MS = 4500;   /* duree de l'ecran YK avant son effacement */
     var FADE_MS = 600;     /* duree de l'effacement */
+    var SEEN_KEY = "introYK";
+
+    /* ecran YK deja vu pendant cette visite (meme onglet) : on ne le remontre pas */
+    var seen = false;
+    try {
+        seen = sessionStorage.getItem(SEEN_KEY) === "1";
+        sessionStorage.setItem(SEEN_KEY, "1");
+    } catch (e) {}
+    var showYK = !reduce && !seen;
 
     /* ajoute tout de suite (script charge dans <head>) pour que l'ecran YK
        couvre la page des le premier affichage ; sans JavaScript il reste cache */
-    if (!reduce) { root.classList.add("intro", "intro-running"); }
+    if (!reduce) { root.classList.add("intro"); }
+    if (showYK) { root.classList.add("intro-yk", "intro-running"); }
 
     document.addEventListener("DOMContentLoaded", function () {
         var hero = document.querySelector(".hero");
@@ -148,6 +159,14 @@
             [".hero .role", 35],
             [".hero .hero-text", 14]
         ]);
+        function startPage() {
+            runTyping(jobs);
+            setTimeout(function () { if (arrow) { arrow.classList.add("is-visible"); } }, 700);
+        }
+
+        /* retour sur l'accueil pendant la visite : pas d'ecran YK, la frappe commence tout de suite */
+        if (!showYK) { startPage(); return; }
+
         var ended = false;
         var timer = setTimeout(endIntro, INTRO_MS);
 
@@ -164,8 +183,7 @@
             setTimeout(function () {
                 root.classList.remove("intro-running");
                 if (pre) { pre.style.display = "none"; }
-                runTyping(jobs);
-                setTimeout(function () { if (arrow) { arrow.classList.add("is-visible"); } }, 700);
+                startPage();
             }, FADE_MS);
         }
     });
