@@ -121,9 +121,9 @@
         document.addEventListener("langchange", function () { if (dlg.open) { dlg.close(); } });
     });
 })();
-/* Demarrage de l'accueil : ecran YK (~4,5 s, seulement a la premiere arrivee
-   de la visite), reseau de particules, texte tape lettre par lettre,
-   puis fleche vers les competences */
+/* Demarrage de l'accueil : reseau de particules, et seulement a la premiere
+   arrivee de la visite : ecran YK (~4,5 s), texte tape lettre par lettre,
+   puis apparition de la fleche vers les competences */
 (function () {
     var root = document.documentElement;
     if (!root.classList.contains("page-home")) { return; }
@@ -133,7 +133,8 @@
     var FADE_MS = 600;     /* duree de l'effacement */
     var SEEN_KEY = "introYK";
 
-    /* ecran YK deja vu pendant cette visite (meme onglet) : on ne le remontre pas */
+    /* ecran YK et texte tape deja vus pendant cette visite (meme onglet) :
+       on ne les remontre pas, le texte s'affiche directement */
     var seen = false;
     try {
         seen = sessionStorage.getItem(SEEN_KEY) === "1";
@@ -143,14 +144,13 @@
 
     /* ajoute tout de suite (script charge dans <head>) pour que l'ecran YK
        couvre la page des le premier affichage ; sans JavaScript il reste cache */
-    if (!reduce) { root.classList.add("intro"); }
-    if (showYK) { root.classList.add("intro-yk", "intro-running"); }
+    if (showYK) { root.classList.add("intro", "intro-yk", "intro-running"); }
 
     document.addEventListener("DOMContentLoaded", function () {
         var hero = document.querySelector(".hero");
         var canvas = document.querySelector(".hero-particles");
         if (hero && canvas && canvas.getContext) { startParticles(hero, canvas, reduce); }
-        if (reduce) { return; }
+        if (!showYK) { return; }
 
         var pre = document.getElementById("preloader");
         var arrow = document.querySelector(".scroll-down");
@@ -163,9 +163,6 @@
             runTyping(jobs);
             setTimeout(function () { if (arrow) { arrow.classList.add("is-visible"); } }, 700);
         }
-
-        /* retour sur l'accueil pendant la visite : pas d'ecran YK, la frappe commence tout de suite */
-        if (!showYK) { startPage(); return; }
 
         var ended = false;
         var timer = setTimeout(endIntro, INTRO_MS);
