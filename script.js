@@ -126,6 +126,7 @@
         var arrow = document.querySelector(".scroll-down");
         var jobs = prepareTyping([
             [".hero .name", 60],
+            [".hero .role", 35],
             [".hero .hero-text", 14]
         ]);
         /* les phrases commencent a defiler une fois le nom ecrit */
