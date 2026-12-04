@@ -1023,6 +1023,7 @@ footer {
     grid-template-columns: 1fr 1fr;
     gap: 36px;
     width: 100%;
+    max-width: none;   /* pleine largeur aussi sur tablette (la regle des cartes la limite a 480px) */
     padding: 38px 40px;
     text-align: left;
 }

@@ -277,7 +277,7 @@
     function startTerminal(hero, canvas, still) {
         var ctx = canvas.getContext("2d");
         if (!ctx) { return; }
-        var USER = "jeremy@srv-debian", PATH = "~";
+        var PATH = "~";
         /* chaque bloc : une commande et ce qu'elle affiche ; [texte, "hi"] = mot mis en valeur */
         var SESSION = [
             { cmd: "whoami", out: ["jeremy"] },
@@ -340,10 +340,9 @@
             { cmd: "dig +short yirmeyah.dev", out: ["185.199.108.153", "185.199.109.153"] },
             { cmd: "cat /etc/hostname", out: ["srv-debian"] }
         ];
-        var w = 0, h = 0, dpr = 1, size = 13, lh = 21, padX = 24;
-        var lines = [], order = [], block = null;
-        var state = "wait", timer = 0, typed = 0, outIdx = 0, scroll = 0;
-        var raf = null, onScreen = true, last = 0, blink = 0;
+        var HOSTS = ["srv-debian", "srv-web01"];   /* un terminal par serveur sur les grands ecrans */
+        var w = 0, h = 0, dpr = 1, size = 13, lh = 21, padX = 24, panes = [];
+        var raf = null, onScreen = true, last = 0;
         var col = { user: "124, 200, 255", path: "79, 155, 255", text: "244, 248, 255", out: "184, 203, 230" };
 
         function readColors() {
@@ -355,70 +354,82 @@
 
         function rnd(a, b) { return a + Math.random() * (b - a); }
 
-        function nextBlock() {
-            if (!order.length) {   /* toutes les commandes passent avant de recommencer, dans le desordre */
-                order = SESSION.map(function (b, i) { return i; });
-                for (var i = order.length - 1; i > 0; i--) {
-                    var j = Math.floor(Math.random() * (i + 1)), t = order[i];
-                    order[i] = order[j]; order[j] = t;
+        function newPane(host) {
+            return { host: host, user: "jeremy@" + host, lines: [], order: [], prev: -1, block: null,
+                state: "wait", timer: 0, typed: 0, outIdx: 0, scroll: 0, blink: 0, x: 0, width: 0 };
+        }
+
+        function nextBlock(p) {
+            if (!p.order.length) {   /* toutes les commandes passent avant de recommencer, dans le desordre */
+                p.order = SESSION.map(function (b, i) { return i; });
+                for (var i = p.order.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1)), t = p.order[i];
+                    p.order[i] = p.order[j]; p.order[j] = t;
                 }
+                /* pas deux fois la meme commande d'affilee entre deux tours */
+                if (p.order[p.order.length - 1] === p.prev) { p.order.unshift(p.order.pop()); }
             }
-            return SESSION[order.pop()];
+            p.prev = p.order.pop();
+            return SESSION[p.prev];
         }
 
         function maxLines() { return Math.ceil(h / lh) + 2; }
 
-        function push(line) {
-            lines.push(line);
-            scroll += lh;   /* le texte remonte d'une ligne, en douceur */
+        function push(p, line) {
+            p.lines.push(line);
+            p.scroll += lh;   /* le texte remonte d'une ligne, en douceur */
             var keep = maxLines();
-            if (lines.length > keep) { lines.splice(0, lines.length - keep); }
+            if (p.lines.length > keep) { p.lines.splice(0, p.lines.length - keep); }
         }
 
-        function outLine(o) {
-            return { segs: typeof o === "string" ? [[o, ""]] : o };
+        /* le nom du serveur dans les resultats suit celui du terminal */
+        function outLine(p, o) {
+            var segs = typeof o === "string" ? [[o, ""]] : o;
+            return { segs: segs.map(function (s) { return [s[0].replace(/srv-debian/g, p.host), s[1]]; }) };
         }
 
         /* fait avancer la session ; renvoie le temps d'attente avant l'etape suivante */
-        function step() {
-            if (state === "wait") {
-                block = nextBlock(); typed = 0; state = "type";
+        function step(p) {
+            if (p.state === "wait") {
+                p.block = nextBlock(p); p.typed = 0; p.state = "type";
                 return rnd(0.05, 0.12);
             }
-            if (state === "type") {
-                typed++;
-                if (typed >= block.cmd.length) { state = "enter"; return rnd(0.3, 0.6); }
+            if (p.state === "type") {
+                p.typed++;
+                if (p.typed >= p.block.cmd.length) { p.state = "enter"; return rnd(0.3, 0.6); }
                 return Math.random() < 0.1 ? rnd(0.15, 0.3) : rnd(0.035, 0.09);
             }
-            if (state === "enter") {
-                push({ prompt: true, cmd: block.cmd });
-                outIdx = 0; typed = 0; state = "out";
+            if (p.state === "enter") {
+                push(p, { prompt: true, cmd: p.block.cmd });
+                p.outIdx = 0; p.typed = 0; p.state = "out";
                 return rnd(0.08, 0.2);
             }
-            if (state === "out") {
-                if (outIdx < block.out.length) { push(outLine(block.out[outIdx++])); return rnd(0.03, 0.09); }
-                state = "wait";
+            if (p.state === "out") {
+                if (p.outIdx < p.block.out.length) { push(p, outLine(p, p.block.out[p.outIdx++])); return rnd(0.03, 0.09); }
+                p.state = "wait";
                 return rnd(0.8, 1.6);
             }
             return 0.5;
         }
 
-        /* moins d'animations : on remplit l'ecran d'un coup, sans mouvement */
-        function fill() {
-            lines = []; order = []; state = "wait";
+        /* au depart, l'ecran est deja rempli de commandes completes (avec leurs resultats) */
+        function fill(p) {
+            p.lines = []; p.state = "wait";
             var guard = 0;
-            while (lines.length < maxLines() - 1 && guard++ < 500) {
-                if (state === "type") { typed = block.cmd.length; state = "enter"; }
-                step();
+            while (guard++ < 1000 && (p.lines.length < maxLines() - 1 || p.state !== "wait")) {
+                if (p.state === "type") { p.typed = p.block.cmd.length; p.state = "enter"; }
+                step(p);
             }
-            block = nextBlock(); typed = still ? block.cmd.length : 0; state = "type";
-            scroll = 0;
+            p.block = nextBlock(p); p.typed = still ? p.block.cmd.length : 0; p.state = "type";
+            p.scroll = 0;
+            p.timer = rnd(0.2, 1.2);   /* les terminaux ne tapent pas en meme temps */
         }
 
         function resize() {
             var nw = hero.clientWidth, nh = hero.clientHeight;
             if (Math.abs(nw - w) < 2 && Math.abs(nh - h) < 2) { return; }
             dpr = Math.min(window.devicePixelRatio || 1, 2);
+            var oldH = h;
             w = nw; h = nh;
             size = w < 700 ? 11 : 13;
             lh = Math.round(size * 1.6);
@@ -426,7 +437,13 @@
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            if (still || !lines.length) { fill(); }
+            var n = w >= 1100 ? 2 : 1;
+            var rebuild = still || panes.length !== n || h > oldH + 2;
+            if (rebuild) { panes = []; for (var i = 0; i < n; i++) { panes.push(newPane(HOSTS[i])); } }
+            panes.forEach(function (p, i) {
+                p.width = w / n; p.x = i * p.width;
+                if (rebuild) { fill(p); }
+            });
             if (still) { draw(); }
         }
 
@@ -440,9 +457,9 @@
             return x;
         }
 
-        function drawPrompt(cmd, x, y) {
+        function drawPrompt(user, cmd, x, y) {
             ctx.fillStyle = "rgba(" + col.user + ",0.7)";
-            ctx.fillText(USER, x, y); x += ctx.measureText(USER).width;
+            ctx.fillText(user, x, y); x += ctx.measureText(user).width;
             ctx.fillStyle = "rgba(" + col.text + ",0.45)";
             ctx.fillText(":", x, y); x += ctx.measureText(":").width;
             ctx.fillStyle = "rgba(" + col.path + ",0.75)";
@@ -454,30 +471,49 @@
             return x + ctx.measureText(cmd).width;
         }
 
-        function draw() {
-            ctx.clearRect(0, 0, w, h);
-            ctx.font = "400 " + size + "px 'JetBrains Mono', ui-monospace, monospace";
-            ctx.textBaseline = "alphabetic";
-            ctx.globalAlpha = w < 700 ? 0.5 : 1;   /* plus discret sur telephone, ou le texte passe par-dessus */
+        function drawPane(p) {
+            var x0 = p.x + padX;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(p.x, 0, p.width - 12, h);   /* les lignes trop longues sont coupees au bord du terminal */
+            ctx.clip();
             /* la ligne en cours (invite + commande tapee) est en bas, au-dessus de la marge */
-            var bottom = h - lh * 1.5 + scroll;
-            var y = bottom;
-            var cur = block ? block.cmd.slice(0, state === "type" ? typed : 0) : "";
-            var showPrompt = state === "wait" || state === "type";
-            if (showPrompt) {
-                var end = drawPrompt(cur, padX, y);
-                if (still || Math.floor(blink * 2) % 2 === 0) {   /* curseur bloc qui clignote */
+            var y = h - lh * 1.5 + p.scroll;
+            if (p.state === "wait" || p.state === "type") {
+                var cur = p.block ? p.block.cmd.slice(0, p.state === "type" ? p.typed : 0) : "";
+                var end = drawPrompt(p.user, cur, x0, y);
+                if (still || Math.floor(p.blink * 2) % 2 === 0) {   /* curseur bloc qui clignote */
                     ctx.fillStyle = "rgba(" + col.text + ",0.55)";
                     ctx.fillRect(end + 1, y - size + 1, Math.round(size * 0.6), size + 2);
                 }
             }
-            for (var i = lines.length - 1; i >= 0; i--) {
+            for (var i = p.lines.length - 1; i >= 0; i--) {
                 y -= lh;
                 if (y < -lh) { break; }
-                var l = lines[i];
-                if (l.prompt) { drawPrompt(l.cmd, padX, y); }
-                else { drawSegs(l.segs, padX, y, 0.34); }
+                var l = p.lines[i];
+                if (l.prompt) { drawPrompt(p.user, l.cmd, x0, y); }
+                else { drawSegs(l.segs, x0, y, 0.34); }
             }
+            ctx.restore();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            ctx.font = "400 " + size + "px 'JetBrains Mono', ui-monospace, monospace";
+            ctx.textBaseline = "alphabetic";
+            ctx.globalAlpha = w < 700 ? 0.4 : 1;   /* plus discret sur telephone, ou le texte passe par-dessus */
+            panes.forEach(drawPane);
+            /* separation entre deux terminaux, comme dans tmux, effacee au centre derriere le texte */
+            for (var i = 1; i < panes.length; i++) {
+                var g = ctx.createLinearGradient(0, 0, 0, h);
+                g.addColorStop(0, "rgba(" + col.user + ",0.16)");
+                g.addColorStop(0.2, "rgba(" + col.user + ",0)");
+                g.addColorStop(0.8, "rgba(" + col.user + ",0)");
+                g.addColorStop(1, "rgba(" + col.user + ",0.16)");
+                ctx.fillStyle = g;
+                ctx.fillRect(Math.round(panes[i].x) - 1, 0, 1, h);
+            }
+            ctx.globalAlpha = 1;
         }
 
         function frame(now) {
@@ -485,16 +521,18 @@
             if (!onScreen) { last = 0; return; }
             var dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016;
             last = now;
-            blink += dt;
-            timer -= dt;
-            var guard = 0;
-            while (timer <= 0 && guard++ < 20) {
-                var was = state;
-                timer += step();
-                if (was === "type" && state === "type") { blink = 0; }   /* curseur fixe pendant la frappe */
-            }
-            scroll = scroll * Math.pow(0.0001, dt);   /* defilement amorti */
-            if (scroll < 0.3) { scroll = 0; }
+            panes.forEach(function (p) {
+                p.blink += dt;
+                p.timer -= dt;
+                var guard = 0;
+                while (p.timer <= 0 && guard++ < 20) {
+                    var was = p.state;
+                    p.timer += step(p);
+                    if (was === "type" && p.state === "type") { p.blink = 0; }   /* curseur fixe pendant la frappe */
+                }
+                p.scroll = p.scroll * Math.pow(0.0001, dt);   /* defilement amorti */
+                if (p.scroll < 0.3) { p.scroll = 0; }
+            });
             draw();
             raf = requestAnimationFrame(frame);
         }
