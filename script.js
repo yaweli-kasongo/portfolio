@@ -280,8 +280,19 @@
         var lctx = layer.getContext("2d");
         var DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
         var START_DIRS = [0, 4, 1, 3, 5, 7];             /* horizontales et diagonales */
-        var w = 0, h = 0, dpr = 1, traces = [], pulses = [], sparks = [];
-        var raf = null, onScreen = true, last = 0;
+        var w = 0, h = 0, dpr = 1, traces = [], pulses = [], sparks = [], cmds = [];
+        var raf = null, onScreen = true, last = 0, cmdWait = 0;
+        /* commandes Linux qui sortent des pastilles */
+        var COMMANDS = [
+            "sudo apt update", "ls -la /etc", "ssh admin@srv-web01", "systemctl status nginx",
+            "ip a", "ping -c 4 8.8.8.8", "chmod 640 app.conf", "journalctl -xe", "df -h",
+            "grep -i error /var/log/syslog", "sudo ufw allow 22/tcp", "tail -f /var/log/auth.log",
+            "whoami", "uname -a", "cat /etc/hosts", "dig yirmeyah.dev", "sudo adduser jeremy",
+            "crontab -e", "top", "ip route show", "sudo systemctl restart ssh", "free -h",
+            "chown www-data:www-data /var/www", "ss -tulpn", "rsync -av /home /backup"
+        ];
+        var CMD_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
+        var avoid = null;
         var trace = "124, 200, 255", glow = "79, 155, 255", white = "255, 255, 255";
 
         function readColors() {
@@ -372,6 +383,8 @@
             drawLayer();
             pulses = [];
             sparks = [];
+            cmds = [];
+            avoid = null;
             var n = Math.round(Math.max(20, Math.min(80, (w * h) / 18000)));
             for (var i = 0; i < n; i++) { sparks.push(newSpark(true)); }
             if (still) { draw(); }
@@ -388,6 +401,36 @@
             return t.p[t.p.length - 1];
         }
 
+        /* zone du texte de l'accueil, ou les commandes ne doivent pas apparaitre */
+        function textZone() {
+            var box = hero.querySelector(".hero-left");
+            if (!box) { return { x: 0, y: 0, w: 0, h: 0 }; }
+            var hr = hero.getBoundingClientRect(), r = box.getBoundingClientRect();
+            return { x: r.left - hr.left - 20, y: r.top - hr.top - 20, w: r.width + 40, h: r.height + 40 };
+        }
+
+        function overlap(a, b) {
+            return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        }
+
+        function spawnCmd(pad) {
+            if (cmdWait > 0 || cmds.length >= 4 || Math.random() < 0.4) { return; }
+            if (pad.x < 0 || pad.x > w || pad.y < 0 || pad.y > h) { return; }   /* pastille hors de l'ecran */
+            if (!avoid) { avoid = textZone(); }
+            var text = COMMANDS[Math.floor(Math.random() * COMMANDS.length)];
+            ctx.font = CMD_FONT;
+            var bw = ctx.measureText("$ " + text).width + 12, bh = 18;
+            var x = pad.x + 8, y = pad.y - 22;
+            if (x + bw > w - 8) { x = pad.x - 8 - bw; }       /* a gauche de la pastille si pas la place */
+            if (y < 8) { y = pad.y + 6; }
+            var box = { x: x, y: y, w: bw, h: bh };
+            if (x < 8 || x + bw > w - 8 || y + bh > h - 8 || overlap(box, avoid)) { return; }
+            for (var i = 0; i < cmds.length; i++) { if (overlap(box, cmds[i].box)) { return; } }
+            var typing = text.length * 0.045;
+            cmds.push({ text: text, x: x + 6, y: y + 13, box: box, age: 0, typing: typing, life: typing + 2.4 });
+            cmdWait = 0.7;
+        }
+
         function update(dt) {
             var want = Math.max(8, Math.min(45, Math.round(traces.length / 5)));
             if (traces.length && pulses.length < want && Math.random() < 0.35) {
@@ -395,10 +438,12 @@
             }
             pulses = pulses.filter(function (p) {
                 p.s += p.v * dt;
-                if (!p.hit && p.s >= p.t.total) { p.hit = true; p.t.flash = 1; }
+                if (!p.hit && p.s >= p.t.total) { p.hit = true; p.t.flash = 1; spawnCmd(p.t.p[p.t.p.length - 1]); }
                 return p.s - p.tail < p.t.total;
             });
             traces.forEach(function (t) { if (t.flash > 0) { t.flash = Math.max(0, t.flash - dt * 2.2); } });
+            cmdWait = Math.max(0, cmdWait - dt);
+            cmds = cmds.filter(function (c) { c.age += dt; return c.age < c.life; });
             sparks.forEach(function (sp, i) {
                 sp.x += sp.vx * dt;
                 sp.y += sp.vy * dt;
@@ -465,6 +510,28 @@
                 ctx.beginPath(); ctx.arc(e.x, e.y, 12, 0, Math.PI * 2); ctx.fill();
             });
             ctx.globalCompositeOperation = "source-over";
+
+            /* commandes tapees puis effacees en fondu */
+            if (!cmds.length) { return; }
+            ctx.font = CMD_FONT;
+            ctx.textBaseline = "alphabetic";
+            cmds.forEach(function (c) {
+                var fade = Math.min(1, c.age / 0.15, (c.life - c.age) / 0.8);
+                var shown = Math.min(c.text.length, Math.floor(c.age / 0.045));
+                var rise = Math.max(0, c.age - c.typing) * 4;
+                var y = c.y - rise;
+                ctx.fillStyle = "rgba(5, 15, 34," + (0.55 * fade).toFixed(3) + ")";
+                ctx.fillRect(c.box.x, c.box.y - rise, c.box.w, c.box.h);
+                ctx.fillStyle = "rgba(" + glow + "," + (0.95 * fade).toFixed(3) + ")";
+                ctx.fillText("$", c.x, y);
+                var px = c.x + ctx.measureText("$ ").width;
+                var part = c.text.slice(0, shown);
+                ctx.fillStyle = "rgba(" + trace + "," + (0.9 * fade).toFixed(3) + ")";
+                ctx.fillText(part, px, y);
+                if (c.age < c.typing + 0.6 && Math.floor(c.age * 4) % 2 === 0) {   /* curseur qui clignote */
+                    ctx.fillRect(px + ctx.measureText(part).width + 1, y - 10, 6, 12);
+                }
+            });
         }
 
         function frame(now) {
