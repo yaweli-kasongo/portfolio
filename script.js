@@ -116,7 +116,7 @@
     document.addEventListener("DOMContentLoaded", function () {
         var hero = document.querySelector(".hero");
         var canvas = document.querySelector(".hero-circuit");
-        if (hero && canvas && canvas.getContext) { startCircuit(hero, canvas, reduce); }
+        if (hero && canvas && canvas.getContext) { startTerminal(hero, canvas, reduce); }
         var rotator = makeRotator(document.querySelector(".hero .role-rotator"), reduce);
 
         /* retour sur l'accueil (ou moins d'animations) : les phrases demarrent tout de suite */
@@ -273,102 +273,146 @@
     }
 
     /* ---- Circuit imprime anime : pistes, impulsions lumineuses et etincelles ---- */
-    function startCircuit(hero, canvas, still) {
+    /* fond du bandeau : une session de terminal Linux qui s'ecrit et defile */
+    function startTerminal(hero, canvas, still) {
         var ctx = canvas.getContext("2d");
         if (!ctx) { return; }
-        var layer = document.createElement("canvas");   /* pistes dessinees une seule fois */
-        var lctx = layer.getContext("2d");
-        var DIRS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-        var START_DIRS = [0, 4, 1, 3, 5, 7];             /* horizontales et diagonales */
-        var w = 0, h = 0, dpr = 1, traces = [], pulses = [], sparks = [], cmds = [];
-        var raf = null, onScreen = true, last = 0, cmdWait = 0;
-        /* commandes Linux qui sortent des pastilles */
-        var COMMANDS = [
-            "sudo apt update", "ls -la /etc", "ssh admin@srv-web01", "systemctl status nginx",
-            "ip a", "ping -c 4 8.8.8.8", "chmod 640 app.conf", "journalctl -xe", "df -h",
-            "grep -i error /var/log/syslog", "sudo ufw allow 22/tcp", "tail -f /var/log/auth.log",
-            "whoami", "uname -a", "cat /etc/hosts", "dig yirmeyah.dev", "sudo adduser jeremy",
-            "crontab -e", "top", "ip route show", "sudo systemctl restart ssh", "free -h",
-            "chown www-data:www-data /var/www", "ss -tulpn", "rsync -av /home /backup"
+        var USER = "jeremy@srv-debian", PATH = "~";
+        /* chaque bloc : une commande et ce qu'elle affiche ; [texte, "hi"] = mot mis en valeur */
+        var SESSION = [
+            { cmd: "whoami", out: ["jeremy"] },
+            { cmd: "uname -a", out: ["Linux srv-debian 6.1.0-28-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.119-1 x86_64 GNU/Linux"] },
+            { cmd: "sudo apt update", out: [
+                "Hit:1 http://deb.debian.org/debian bookworm InRelease",
+                "Hit:2 http://security.debian.org/debian-security bookworm-security InRelease",
+                "Reading package lists... Done",
+                [["All packages are up to date.", "hi"]]
+            ] },
+            { cmd: "ip -br a", out: [
+                "lo               UNKNOWN        127.0.0.1/8 ::1/128",
+                [["ens33            ", ""], ["UP", "hi"], ["             192.168.10.5/24 fe80::20c:29ff:fe4a:1b2c/64", ""]]
+            ] },
+            { cmd: "ping -c 3 192.168.10.1", out: [
+                "PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.",
+                "64 bytes from 192.168.10.1: icmp_seq=1 ttl=64 time=0.412 ms",
+                "64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.388 ms",
+                "64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.401 ms",
+                "--- 192.168.10.1 ping statistics ---",
+                [["3 packets transmitted, 3 received, ", ""], ["0% packet loss", "hi"]]
+            ] },
+            { cmd: "systemctl status ssh", out: [
+                [["● ", "hi"], ["ssh.service - OpenBSD Secure Shell server", ""]],
+                "     Loaded: loaded (/lib/systemd/system/ssh.service; enabled)",
+                [["     Active: ", ""], ["active (running)", "hi"], [" since Mon 2026-09-07 08:14:02 CEST", ""]],
+                "   Main PID: 642 (sshd)"
+            ] },
+            { cmd: "df -h /", out: [
+                "Filesystem      Size  Used Avail Use% Mounted on",
+                "/dev/sda1        30G  6.2G   22G  23% /"
+            ] },
+            { cmd: "ls -la /etc/ssh", out: [
+                "drwxr-xr-x   4 root root  4096 Sep  7 08:10 .",
+                "drwxr-xr-x  92 root root  4096 Sep  7 08:12 ..",
+                "-rw-r--r--   1 root root  1650 Sep  7 08:10 ssh_config",
+                "-rw-------   1 root root   505 Sep  7 08:10 ssh_host_ed25519_key",
+                "-rw-r--r--   1 root root  3223 Sep  7 08:10 sshd_config"
+            ] },
+            { cmd: "sudo ufw status", out: [
+                [["Status: ", ""], ["active", "hi"]],
+                "To                         Action      From",
+                [["22/tcp                     ", ""], ["ALLOW", "hi"], ["       192.168.10.0/24", ""]],
+                [["80/tcp                     ", ""], ["ALLOW", "hi"], ["       Anywhere", ""]]
+            ] },
+            { cmd: "ss -tulpn | grep LISTEN", out: [
+                "tcp   LISTEN 0  128   0.0.0.0:22    0.0.0.0:*   users:((\"sshd\",pid=642))",
+                "tcp   LISTEN 0  511   0.0.0.0:80    0.0.0.0:*   users:((\"nginx\",pid=811))"
+            ] },
+            { cmd: "free -h", out: [
+                "               total        used        free      shared  buff/cache   available",
+                "Mem:           3.8Gi       612Mi       2.6Gi       1.0Mi       780Mi       3.2Gi",
+                "Swap:          975Mi          0B       975Mi"
+            ] },
+            { cmd: "sudo tail -n 2 /var/log/auth.log", out: [
+                [["sshd[1934]: ", ""], ["Accepted publickey", "hi"], [" for jeremy from 192.168.10.20 port 51522 ssh2", ""]],
+                "sshd[1934]: pam_unix(sshd:session): session opened for user jeremy(uid=1000)"
+            ] },
+            { cmd: "sudo systemctl restart nginx", out: [] },
+            { cmd: "dig +short yirmeyah.dev", out: ["185.199.108.153", "185.199.109.153"] },
+            { cmd: "cat /etc/hostname", out: ["srv-debian"] }
         ];
-        var CMD_FONT = "500 12px 'JetBrains Mono', ui-monospace, monospace";
-        var avoid = null;
-        var trace = "124, 200, 255", glow = "79, 155, 255", white = "255, 255, 255";
+        var w = 0, h = 0, dpr = 1, size = 13, lh = 21, padX = 24;
+        var lines = [], order = [], block = null;
+        var state = "wait", timer = 0, typed = 0, outIdx = 0, scroll = 0;
+        var raf = null, onScreen = true, last = 0, blink = 0;
+        var col = { user: "124, 200, 255", path: "79, 155, 255", text: "244, 248, 255", out: "184, 203, 230" };
 
         function readColors() {
             var cs = getComputedStyle(hero);
-            trace = cs.getPropertyValue("--accent2-rgb").trim() || trace;
-            glow = cs.getPropertyValue("--accent-rgb").trim() || glow;
+            function v(name, fb) { return cs.getPropertyValue(name).trim() || fb; }
+            col.user = v("--accent2-rgb", col.user);
+            col.path = v("--accent-rgb", col.path);
         }
 
         function rnd(a, b) { return a + Math.random() * (b - a); }
 
-        /* trace des pistes sur une grille, sans se chevaucher, avec des virages a 45 degres */
-        function buildTraces() {
-            var cell = w < 700 ? 22 : 28;
-            var cols = Math.ceil(w / cell) + 1, rows = Math.ceil(h / cell) + 1;
-            var used = {};
-            var target = Math.round(cols * rows / 9);
-            traces = [];
-            for (var tries = 0; traces.length < target && tries < target * 6; tries++) {
-                var c = Math.floor(Math.random() * cols), r = Math.floor(Math.random() * rows);
-                if (used[c + "," + r]) { continue; }
-                var d = START_DIRS[Math.floor(Math.random() * START_DIRS.length)];
-                var pts = [[c, r]], steps = 3 + Math.floor(Math.random() * 10);
-                used[c + "," + r] = 1;
-                for (var s = 0; s < steps; s++) {
-                    if (s > 0 && Math.random() < 0.3) { d = (d + (Math.random() < 0.5 ? 1 : 7)) % 8; }
-                    if (d === 2 || d === 6) { d = (d + (Math.random() < 0.5 ? 1 : 7)) % 8; }   /* pas de verticale */
-                    var nc = c + DIRS[d][0], nr = r + DIRS[d][1], key = nc + "," + nr;
-                    if (nc < 0 || nr < 0 || nc >= cols || nr >= rows || used[key]) { break; }
-                    used[key] = 1;
-                    c = nc; r = nr;
-                    pts.push([c, r]);
+        function nextBlock() {
+            if (!order.length) {   /* toutes les commandes passent avant de recommencer, dans le desordre */
+                order = SESSION.map(function (b, i) { return i; });
+                for (var i = order.length - 1; i > 0; i--) {
+                    var j = Math.floor(Math.random() * (i + 1)), t = order[i];
+                    order[i] = order[j]; order[j] = t;
                 }
-                if (pts.length < 3) { continue; }
-                var P = pts.map(function (p) { return { x: p[0] * cell, y: p[1] * cell }; });
-                var len = [0];
-                for (var j = 1; j < P.length; j++) {
-                    len.push(len[j - 1] + Math.sqrt(Math.pow(P[j].x - P[j - 1].x, 2) + Math.pow(P[j].y - P[j - 1].y, 2)));
-                }
-                traces.push({ p: P, len: len, total: len[len.length - 1], flash: 0 });
             }
+            return SESSION[order.pop()];
         }
 
-        function drawLayer() {
-            layer.width = canvas.width;
-            layer.height = canvas.height;
-            lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            lctx.clearRect(0, 0, w, h);
-            lctx.lineCap = "round";
-            lctx.lineJoin = "round";
-            lctx.lineWidth = 1.2;
-            lctx.strokeStyle = "rgba(" + trace + ",0.16)";
-            traces.forEach(function (t) {
-                lctx.beginPath();
-                lctx.moveTo(t.p[0].x, t.p[0].y);
-                for (var i = 1; i < t.p.length; i++) { lctx.lineTo(t.p[i].x, t.p[i].y); }
-                lctx.stroke();
-            });
-            /* pastilles en bout de piste */
-            traces.forEach(function (t) {
-                var a = t.p[0], b = t.p[t.p.length - 1];
-                lctx.fillStyle = "rgba(" + trace + ",0.3)";
-                lctx.beginPath(); lctx.arc(a.x, a.y, 1.6, 0, Math.PI * 2); lctx.fill();
-                lctx.strokeStyle = "rgba(" + trace + ",0.32)";
-                lctx.beginPath(); lctx.arc(b.x, b.y, 3, 0, Math.PI * 2); lctx.stroke();
-            });
+        function maxLines() { return Math.ceil(h / lh) + 2; }
+
+        function push(line) {
+            lines.push(line);
+            scroll += lh;   /* le texte remonte d'une ligne, en douceur */
+            var keep = maxLines();
+            if (lines.length > keep) { lines.splice(0, lines.length - keep); }
         }
 
-        function newSpark(anywhere) {
-            var a = rnd(-0.6, -0.15);   /* vers le haut a droite, comme un flux */
-            var v = rnd(25, 85);
-            var cols = [trace, glow, white];
-            return {
-                x: anywhere ? rnd(0, w) : rnd(-40, w * 0.6), y: anywhere ? rnd(0, h) : rnd(h * 0.3, h + 40),
-                vx: Math.cos(a) * v, vy: Math.sin(a) * v, len: rnd(6, 18),
-                c: cols[Math.floor(Math.random() * cols.length)], ph: rnd(0, 6.28), base: rnd(0.25, 0.75)
-            };
+        function outLine(o) {
+            return { segs: typeof o === "string" ? [[o, ""]] : o };
+        }
+
+        /* fait avancer la session ; renvoie le temps d'attente avant l'etape suivante */
+        function step() {
+            if (state === "wait") {
+                block = nextBlock(); typed = 0; state = "type";
+                return rnd(0.05, 0.12);
+            }
+            if (state === "type") {
+                typed++;
+                if (typed >= block.cmd.length) { state = "enter"; return rnd(0.3, 0.6); }
+                return Math.random() < 0.1 ? rnd(0.15, 0.3) : rnd(0.035, 0.09);
+            }
+            if (state === "enter") {
+                push({ prompt: true, cmd: block.cmd });
+                outIdx = 0; typed = 0; state = "out";
+                return rnd(0.08, 0.2);
+            }
+            if (state === "out") {
+                if (outIdx < block.out.length) { push(outLine(block.out[outIdx++])); return rnd(0.03, 0.09); }
+                state = "wait";
+                return rnd(0.8, 1.6);
+            }
+            return 0.5;
+        }
+
+        /* moins d'animations : on remplit l'ecran d'un coup, sans mouvement */
+        function fill() {
+            lines = []; order = []; state = "wait";
+            var guard = 0;
+            while (lines.length < maxLines() - 1 && guard++ < 500) {
+                if (state === "type") { typed = block.cmd.length; state = "enter"; }
+                step();
+            }
+            block = nextBlock(); typed = still ? block.cmd.length : 0; state = "type";
+            scroll = 0;
         }
 
         function resize() {
@@ -376,170 +420,81 @@
             if (Math.abs(nw - w) < 2 && Math.abs(nh - h) < 2) { return; }
             dpr = Math.min(window.devicePixelRatio || 1, 2);
             w = nw; h = nh;
+            size = w < 700 ? 11 : 13;
+            lh = Math.round(size * 1.6);
+            padX = w < 700 ? 12 : 24;
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            buildTraces();
-            drawLayer();
-            pulses = [];
-            sparks = [];
-            cmds = [];
-            avoid = null;
-            var n = Math.round(Math.max(20, Math.min(80, (w * h) / 18000)));
-            for (var i = 0; i < n; i++) { sparks.push(newSpark(true)); }
+            if (still || !lines.length) { fill(); }
             if (still) { draw(); }
         }
 
-        function pointAt(t, s) {
-            s = Math.max(0, Math.min(s, t.total));
-            for (var i = 1; i < t.p.length; i++) {
-                if (t.len[i] >= s) {
-                    var seg = t.len[i] - t.len[i - 1] || 1, f = (s - t.len[i - 1]) / seg;
-                    return { x: t.p[i - 1].x + (t.p[i].x - t.p[i - 1].x) * f, y: t.p[i - 1].y + (t.p[i].y - t.p[i - 1].y) * f };
-                }
-            }
-            return t.p[t.p.length - 1];
-        }
-
-        /* zone du texte de l'accueil, ou les commandes ne doivent pas apparaitre */
-        function textZone() {
-            var box = hero.querySelector(".hero-left");
-            if (!box) { return { x: 0, y: 0, w: 0, h: 0 }; }
-            var hr = hero.getBoundingClientRect(), r = box.getBoundingClientRect();
-            return { x: r.left - hr.left - 20, y: r.top - hr.top - 20, w: r.width + 40, h: r.height + 40 };
-        }
-
-        function overlap(a, b) {
-            return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-        }
-
-        function spawnCmd(pad) {
-            if (cmdWait > 0 || cmds.length >= 4 || Math.random() < 0.4) { return; }
-            if (pad.x < 0 || pad.x > w || pad.y < 0 || pad.y > h) { return; }   /* pastille hors de l'ecran */
-            if (!avoid) { avoid = textZone(); }
-            var text = COMMANDS[Math.floor(Math.random() * COMMANDS.length)];
-            ctx.font = CMD_FONT;
-            var bw = ctx.measureText("$ " + text).width + 12, bh = 18;
-            var x = pad.x + 8, y = pad.y - 22;
-            if (x + bw > w - 8) { x = pad.x - 8 - bw; }       /* a gauche de la pastille si pas la place */
-            if (y < 8) { y = pad.y + 6; }
-            var box = { x: x, y: y, w: bw, h: bh };
-            if (x < 8 || x + bw > w - 8 || y + bh > h - 8 || overlap(box, avoid)) { return; }
-            for (var i = 0; i < cmds.length; i++) { if (overlap(box, cmds[i].box)) { return; } }
-            var typing = text.length * 0.045;
-            cmds.push({ text: text, x: x + 6, y: y + 13, box: box, age: 0, typing: typing, life: typing + 2.4 });
-            cmdWait = 0.7;
-        }
-
-        function update(dt) {
-            var want = Math.max(8, Math.min(45, Math.round(traces.length / 5)));
-            if (traces.length && pulses.length < want && Math.random() < 0.35) {
-                pulses.push({ t: traces[Math.floor(Math.random() * traces.length)], s: 0, v: rnd(70, 180), tail: rnd(40, 90), hit: false });
-            }
-            pulses = pulses.filter(function (p) {
-                p.s += p.v * dt;
-                if (!p.hit && p.s >= p.t.total) { p.hit = true; p.t.flash = 1; spawnCmd(p.t.p[p.t.p.length - 1]); }
-                return p.s - p.tail < p.t.total;
+        function drawSegs(segs, x, y, alpha) {
+            segs.forEach(function (s) {
+                var c = s[1] === "hi" ? col.user : col.out;
+                ctx.fillStyle = "rgba(" + c + "," + (s[1] === "hi" ? alpha * 1.5 : alpha).toFixed(3) + ")";
+                ctx.fillText(s[0], x, y);
+                x += ctx.measureText(s[0]).width;
             });
-            traces.forEach(function (t) { if (t.flash > 0) { t.flash = Math.max(0, t.flash - dt * 2.2); } });
-            cmdWait = Math.max(0, cmdWait - dt);
-            cmds = cmds.filter(function (c) { c.age += dt; return c.age < c.life; });
-            sparks.forEach(function (sp, i) {
-                sp.x += sp.vx * dt;
-                sp.y += sp.vy * dt;
-                sp.ph += dt * 4;
-                if (sp.x > w + 30 || sp.y < -30) { sparks[i] = newSpark(false); }
-            });
+            return x;
+        }
+
+        function drawPrompt(cmd, x, y) {
+            ctx.fillStyle = "rgba(" + col.user + ",0.7)";
+            ctx.fillText(USER, x, y); x += ctx.measureText(USER).width;
+            ctx.fillStyle = "rgba(" + col.text + ",0.45)";
+            ctx.fillText(":", x, y); x += ctx.measureText(":").width;
+            ctx.fillStyle = "rgba(" + col.path + ",0.75)";
+            ctx.fillText(PATH, x, y); x += ctx.measureText(PATH).width;
+            ctx.fillStyle = "rgba(" + col.text + ",0.45)";
+            ctx.fillText("$ ", x, y); x += ctx.measureText("$ ").width;
+            ctx.fillStyle = "rgba(" + col.text + ",0.62)";
+            ctx.fillText(cmd, x, y);
+            return x + ctx.measureText(cmd).width;
         }
 
         function draw() {
-            ctx.globalCompositeOperation = "source-over";
             ctx.clearRect(0, 0, w, h);
-            ctx.drawImage(layer, 0, 0, w, h);
-            ctx.globalCompositeOperation = "lighter";
-            ctx.lineCap = "round";
-
-            /* etincelles */
-            ctx.lineWidth = 1.3;
-            sparks.forEach(function (sp) {
-                var a = sp.base * (0.55 + 0.45 * Math.sin(sp.ph));
-                var n = Math.sqrt(sp.vx * sp.vx + sp.vy * sp.vy) || 1;
-                ctx.strokeStyle = "rgba(" + sp.c + "," + a.toFixed(3) + ")";
-                ctx.beginPath();
-                ctx.moveTo(sp.x, sp.y);
-                ctx.lineTo(sp.x - sp.vx / n * sp.len, sp.y - sp.vy / n * sp.len);
-                ctx.stroke();
-            });
-
-            /* impulsions qui parcourent les pistes */
-            pulses.forEach(function (p) {
-                var t = p.t, s1 = Math.min(p.s, t.total), s0 = Math.max(0, p.s - p.tail);
-                if (s1 <= s0) { return; }
-                var a = pointAt(t, s0), b = pointAt(t, s1);
-                var g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
-                g.addColorStop(0, "rgba(" + trace + ",0)");
-                g.addColorStop(1, "rgba(" + white + ",0.95)");
-                ctx.strokeStyle = g;
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(a.x, a.y);
-                for (var i = 1; i < t.p.length; i++) {
-                    if (t.len[i] > s0 && t.len[i] < s1) { ctx.lineTo(t.p[i].x, t.p[i].y); }
-                }
-                ctx.lineTo(b.x, b.y);
-                ctx.stroke();
-                if (p.s <= t.total) {
-                    var r = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, 8);
-                    r.addColorStop(0, "rgba(" + white + ",0.95)");
-                    r.addColorStop(0.35, "rgba(" + trace + ",0.6)");
-                    r.addColorStop(1, "rgba(" + trace + ",0)");
-                    ctx.fillStyle = r;
-                    ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, Math.PI * 2); ctx.fill();
-                }
-            });
-
-            /* la pastille s'allume quand une impulsion arrive au bout */
-            traces.forEach(function (t) {
-                if (t.flash <= 0) { return; }
-                var e = t.p[t.p.length - 1];
-                var r = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 12);
-                r.addColorStop(0, "rgba(" + white + "," + (0.9 * t.flash).toFixed(3) + ")");
-                r.addColorStop(0.4, "rgba(" + glow + "," + (0.5 * t.flash).toFixed(3) + ")");
-                r.addColorStop(1, "rgba(" + glow + ",0)");
-                ctx.fillStyle = r;
-                ctx.beginPath(); ctx.arc(e.x, e.y, 12, 0, Math.PI * 2); ctx.fill();
-            });
-            ctx.globalCompositeOperation = "source-over";
-
-            /* commandes tapees puis effacees en fondu */
-            if (!cmds.length) { return; }
-            ctx.font = CMD_FONT;
+            ctx.font = "400 " + size + "px 'JetBrains Mono', ui-monospace, monospace";
             ctx.textBaseline = "alphabetic";
-            cmds.forEach(function (c) {
-                var fade = Math.min(1, c.age / 0.15, (c.life - c.age) / 0.8);
-                var shown = Math.min(c.text.length, Math.floor(c.age / 0.045));
-                var rise = Math.max(0, c.age - c.typing) * 4;
-                var y = c.y - rise;
-                ctx.fillStyle = "rgba(5, 15, 34," + (0.55 * fade).toFixed(3) + ")";
-                ctx.fillRect(c.box.x, c.box.y - rise, c.box.w, c.box.h);
-                ctx.fillStyle = "rgba(" + glow + "," + (0.95 * fade).toFixed(3) + ")";
-                ctx.fillText("$", c.x, y);
-                var px = c.x + ctx.measureText("$ ").width;
-                var part = c.text.slice(0, shown);
-                ctx.fillStyle = "rgba(" + trace + "," + (0.9 * fade).toFixed(3) + ")";
-                ctx.fillText(part, px, y);
-                if (c.age < c.typing + 0.6 && Math.floor(c.age * 4) % 2 === 0) {   /* curseur qui clignote */
-                    ctx.fillRect(px + ctx.measureText(part).width + 1, y - 10, 6, 12);
+            ctx.globalAlpha = w < 700 ? 0.5 : 1;   /* plus discret sur telephone, ou le texte passe par-dessus */
+            /* la ligne en cours (invite + commande tapee) est en bas, au-dessus de la marge */
+            var bottom = h - lh * 1.5 + scroll;
+            var y = bottom;
+            var cur = block ? block.cmd.slice(0, state === "type" ? typed : 0) : "";
+            var showPrompt = state === "wait" || state === "type";
+            if (showPrompt) {
+                var end = drawPrompt(cur, padX, y);
+                if (still || Math.floor(blink * 2) % 2 === 0) {   /* curseur bloc qui clignote */
+                    ctx.fillStyle = "rgba(" + col.text + ",0.55)";
+                    ctx.fillRect(end + 1, y - size + 1, Math.round(size * 0.6), size + 2);
                 }
-            });
+            }
+            for (var i = lines.length - 1; i >= 0; i--) {
+                y -= lh;
+                if (y < -lh) { break; }
+                var l = lines[i];
+                if (l.prompt) { drawPrompt(l.cmd, padX, y); }
+                else { drawSegs(l.segs, padX, y, 0.34); }
+            }
         }
 
         function frame(now) {
             raf = null;
             if (!onScreen) { last = 0; return; }
-            var dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016;
+            var dt = last ? Math.min((now - last) / 1000, 0.1) : 0.016;
             last = now;
-            update(dt);
+            blink += dt;
+            timer -= dt;
+            var guard = 0;
+            while (timer <= 0 && guard++ < 20) {
+                var was = state;
+                timer += step();
+                if (was === "type" && state === "type") { blink = 0; }   /* curseur fixe pendant la frappe */
+            }
+            scroll = scroll * Math.pow(0.0001, dt);   /* defilement amorti */
+            if (scroll < 0.3) { scroll = 0; }
             draw();
             raf = requestAnimationFrame(frame);
         }
@@ -548,6 +503,8 @@
 
         readColors();
         resize();
+        /* redessine quand la police du terminal est chargee */
+        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { if (still) { draw(); } }); }
 
         if ("ResizeObserver" in window) {
             new ResizeObserver(resize).observe(hero);
