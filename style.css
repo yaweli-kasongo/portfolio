@@ -1442,19 +1442,36 @@ body:has(dialog[open]) {
     animation-play-state: paused;
 }
 
-/* ---- Accueil plein ecran avec reseau de particules ---- */
+/* ---- Accueil plein ecran : bandeau bleu nuit avec circuit anime ---- */
 .page-home .scanlines {
     display: none;
 }
 
 .page-home .hero {
+    /* couleurs du bandeau sombre (le reste du site garde le theme clair) */
+    --text: #f4f8ff;
+    --text-soft: #b8cbe6;
+    --line: rgba(255, 255, 255, 0.14);
+    --accent: #4f9bff;
+    --accent-rgb: 79, 155, 255;
+    --accent-hover: #7ab3ff;
+    --accent-text: #8cc4ff;
+    --accent2: #7cc8ff;
+    --accent2-rgb: 124, 200, 255;
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(124, 200, 255, 0.3);
+    --on-grad: #04122a;
     position: relative;
     isolation: isolate;
     min-height: calc(100vh - 53px);
     min-height: calc(100svh - 53px);
+    color: var(--text);
+    background:
+        radial-gradient(ellipse 80% 60% at 50% 0%, #0f2c55 0%, transparent 70%),
+        linear-gradient(180deg, #071a33 0%, #050f22 100%);
 }
 
-.hero-particles {
+.hero-circuit {
     position: absolute;
     inset: 0;
     z-index: -1;
@@ -1462,6 +1479,49 @@ body:has(dialog[open]) {
     width: 100%;
     height: 100%;
     pointer-events: none;
+}
+
+/* voile sombre au centre, par-dessus le circuit, pour que le texte reste lisible */
+.page-home .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse 55% 50% at 50% 48%, rgba(5, 15, 34, 0.8) 0%, rgba(5, 15, 34, 0.35) 60%, transparent 100%);
+}
+
+/* ---- Phrases qui s'ecrivent puis s'effacent sous le nom ---- */
+.role-rotator .role-typed::before {
+    content: attr(data-text);
+}
+
+.role-rotator.is-js .role-static {
+    display: none;
+}
+
+.role-rotator:not(.is-js) .role-typed {
+    display: none;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* sur telephone, une phrase longue passe sur 2 lignes : on reserve la place */
+@media (max-width: 600px) {
+    .role-rotator {
+        min-height: 2.9em;
+    }
 }
 
 /* ---- Texte tape lettre par lettre ---- */
