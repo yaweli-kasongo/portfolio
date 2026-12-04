@@ -1446,33 +1446,22 @@ body:has(dialog[open]) {
     animation-play-state: paused;
 }
 
-/* ---- Accueil plein ecran : bandeau bleu nuit avec circuit anime ---- */
+/* ---- Accueil plein ecran : bandeau clair avec un terminal Linux en fond ---- */
 .page-home .scanlines {
     display: none;
 }
 
 .page-home .hero {
-    /* couleurs du bandeau sombre (le reste du site garde le theme clair) */
-    --text: #f4f8ff;
-    --text-soft: #b8cbe6;
-    --line: rgba(255, 255, 255, 0.14);
-    --accent: #4f9bff;
-    --accent-rgb: 79, 155, 255;
-    --accent-hover: #7ab3ff;
-    --accent-text: #8cc4ff;
-    --accent2: #7cc8ff;
-    --accent2-rgb: 124, 200, 255;
-    --glass: rgba(255, 255, 255, 0.06);
-    --glass-border: rgba(124, 200, 255, 0.3);
-    --on-grad: #04122a;
+    /* couleurs du texte du terminal (lues par script.js) */
+    --term-text-rgb: 11, 31, 58;
+    --term-out-rgb: 70, 96, 127;
     position: relative;
     isolation: isolate;
     min-height: calc(100vh - 53px);
     min-height: calc(100svh - 53px);
-    color: var(--text);
     background:
-        radial-gradient(ellipse 80% 60% at 50% 0%, #0f2c55 0%, transparent 70%),
-        linear-gradient(180deg, #071a33 0%, #050f22 100%);
+        radial-gradient(ellipse 80% 60% at 50% 0%, rgba(var(--accent-rgb), 0.16) 0%, transparent 70%),
+        linear-gradient(180deg, #edf4ff 0%, var(--bg) 100%);
 }
 
 .hero-circuit {
@@ -1485,14 +1474,14 @@ body:has(dialog[open]) {
     pointer-events: none;
 }
 
-/* voile sombre au centre, par-dessus le circuit, pour que le texte reste lisible */
+/* voile clair au centre, par-dessus le terminal, pour que le texte reste lisible */
 .page-home .hero::after {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(ellipse 55% 50% at 50% 48%, rgba(5, 15, 34, 0.8) 0%, rgba(5, 15, 34, 0.35) 60%, transparent 100%);
+    background: radial-gradient(ellipse 55% 50% at 50% 48%, rgba(245, 249, 255, 0.9) 0%, rgba(245, 249, 255, 0.45) 60%, transparent 100%);
 }
 
 /* ---- Phrases qui s'ecrivent puis s'effacent sous le nom ---- */

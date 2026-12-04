@@ -343,13 +343,15 @@
         var HOSTS = ["srv-debian", "srv-web01"];   /* un terminal par serveur sur les grands ecrans */
         var w = 0, h = 0, dpr = 1, size = 13, lh = 21, padX = 24, panes = [];
         var raf = null, onScreen = true, last = 0;
-        var col = { user: "124, 200, 255", path: "79, 155, 255", text: "244, 248, 255", out: "184, 203, 230" };
+        var col = { user: "8, 120, 191", path: "47, 123, 255", text: "11, 31, 58", out: "70, 96, 127" };
 
         function readColors() {
             var cs = getComputedStyle(hero);
             function v(name, fb) { return cs.getPropertyValue(name).trim() || fb; }
             col.user = v("--accent2-rgb", col.user);
             col.path = v("--accent-rgb", col.path);
+            col.text = v("--term-text-rgb", col.text);
+            col.out = v("--term-out-rgb", col.out);
         }
 
         function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -501,7 +503,7 @@
             ctx.clearRect(0, 0, w, h);
             ctx.font = "400 " + size + "px 'JetBrains Mono', ui-monospace, monospace";
             ctx.textBaseline = "alphabetic";
-            ctx.globalAlpha = w < 700 ? 0.4 : 1;   /* plus discret sur telephone, ou le texte passe par-dessus */
+            ctx.globalAlpha = w < 700 ? 0.35 : 0.75;   /* plus discret sur telephone, ou le texte passe par-dessus */
             panes.forEach(drawPane);
             /* separation entre deux terminaux, comme dans tmux, effacee au centre derriere le texte */
             for (var i = 1; i < panes.length; i++) {
