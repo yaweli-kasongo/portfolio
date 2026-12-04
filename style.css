@@ -1,16 +1,16 @@
 :root {
-    --bg: #000000;
-    --surface: #0f0f14;
-    --text: #f2f2f7;
-    --text-soft: #c3bce0;
-    --line: rgba(255, 255, 255, 0.12);
-    --accent: #9a80ff;
-    --accent-rgb: 138, 107, 255;
-    --accent-hover: #b6a6ff;
-    --accent-text: #b6a6ff;
-    --on-accent: #0a0612;
-    --nav-bg: rgba(0, 0, 0, 0.78);
-    --glow: 0.6;
+    --bg: #f5f9ff;
+    --surface: #ffffff;
+    --text: #0b1f3a;
+    --text-soft: #46607f;
+    --line: rgba(11, 31, 58, 0.12);
+    --accent: #2f7bff;
+    --accent-rgb: 47, 123, 255;
+    --accent-hover: #1a64e6;
+    --accent-text: #1a5fd6;
+    --on-accent: #ffffff;
+    --nav-bg: rgba(245, 249, 255, 0.8);
+    --glow: 0.35;
     --radius: 28px;
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
 }
@@ -60,7 +60,7 @@ a:focus-visible,
     border-radius: 6px;
 }
 
-/* Lueurs de fond violettes */
+/* Lueurs de fond bleu cristal */
 body::before {
     content: "";
     position: fixed;
@@ -69,7 +69,7 @@ body::before {
     pointer-events: none;
     background:
         radial-gradient(ellipse 70% 50% at 50% 0%, rgba(var(--accent-rgb), 0.7), transparent 70%),
-        radial-gradient(ellipse 80% 45% at 50% 100%, rgba(110, 60, 210, 0.55), transparent 70%);
+        radial-gradient(ellipse 80% 45% at 50% 100%, rgba(124, 200, 255, 0.55), transparent 70%);
     opacity: var(--glow);
 }
 
@@ -302,7 +302,7 @@ body::before {
 
 .card:hover {
     transform: scale(1.02);
-    box-shadow: 0 0 40px rgba(var(--accent-rgb), 0.35), 0 18px 40px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 0 40px rgba(var(--accent-rgb), 0.35), 0 18px 40px rgba(11, 31, 58, 0.12);
 }
 
 .card.wide {
@@ -604,12 +604,12 @@ footer p {
    ===================================================================== */
 
 :root {
-    --accent2: #d0a2ff;
-    --accent2-rgb: 208, 162, 255;
-    --glass: rgba(255, 255, 255, 0.05);
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-    --on-grad: #0a0612;
+    --accent2: #0878bf;
+    --accent2-rgb: 8, 120, 191;
+    --glass: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(47, 123, 255, 0.22);
+    --card-shadow: 0 8px 28px rgba(20, 60, 120, 0.1);
+    --on-grad: #ffffff;
     --font-head: "Space Grotesk", "Inter", -apple-system, "Segoe UI", sans-serif;
     --font-mono: "JetBrains Mono", "Consolas", monospace;
 }
@@ -737,7 +737,7 @@ body::after {
     border: 1px solid var(--glass-border);
     -webkit-backdrop-filter: blur(14px) saturate(140%);
     backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    box-shadow: var(--card-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .card::before,
@@ -759,7 +759,7 @@ body::after {
 .card:hover,
 .chip:hover {
     transform: translateY(-6px);
-    box-shadow: 0 0 44px rgba(var(--accent-rgb), 0.4), 0 18px 40px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 0 44px rgba(var(--accent-rgb), 0.4), 0 18px 40px rgba(11, 31, 58, 0.12);
 }
 
 .card:hover::before,
@@ -1119,7 +1119,7 @@ footer {
     border: 1px solid var(--line);
     border-radius: 999px;
     background-color: transparent;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23d0a2ff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230878bf' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 10px center;
     color: var(--text);
@@ -1143,8 +1143,8 @@ footer {
 }
 
 .lang-select option {
-    background: #0f0f14;
-    color: #f2f2f7;
+    background: #ffffff;
+    color: #0b1f3a;
 }
 
 @media (max-width: 700px) {
@@ -1244,7 +1244,7 @@ footer {
     color: var(--text);
     text-align: left;
     overflow: auto;
-    box-shadow: 0 0 60px rgba(var(--accent-rgb), 0.45), 0 30px 80px rgba(0, 0, 0, 0.55);
+    box-shadow: 0 0 60px rgba(var(--accent-rgb), 0.45), 0 30px 80px rgba(11, 31, 58, 0.22);
 }
 
 .skill-dialog[open] {
@@ -1252,7 +1252,7 @@ footer {
 }
 
 .skill-dialog::backdrop {
-    background: rgba(0, 0, 0, 0.82);
+    background: rgba(11, 31, 58, 0.45);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     animation: backdropIn 0.28s ease;
