@@ -36,7 +36,7 @@
         ["Bonjour, je suis", "Hello, I'm"],
         ["Strasbourg • France", ""],
         ["Étudiant en BTS SIO option SISR", "BTS SIO student (SISR option)"],
-        ["Futur administrateur systèmes Linux", "Future Linux system administrator"],
+        ["Futur administrateur systèmes", "Future system administrator"],
         ["Passionné de réseaux et de cybersécurité", "Passionate about networks and cybersecurity"],
         ["En recherche d’alternance en Bachelor AIS", "Seeking a work-study placement for the AIS Bachelor"],
         ["Actuellement en BTS Services Informatiques aux Organisations en alternance, je me prépare à intégrer la 3e année du Bachelor Administrateur d’Infrastructures Sécurisées à la CCI Campus Strasbourg. Ce portfolio a été créé pour présenter mon profil aux entreprises dans le cadre de ma recherche d’alternance en réseaux et administration système. Mon objectif : me spécialiser dans Linux et devenir administrateur système Linux.",
