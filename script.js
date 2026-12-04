@@ -460,7 +460,7 @@
         }
 
         function drawPrompt(user, cmd, x, y) {
-            ctx.fillStyle = "rgba(" + col.user + ",0.7)";
+            ctx.fillStyle = "rgba(" + col.user + ",0.85)";
             ctx.fillText(user, x, y); x += ctx.measureText(user).width;
             ctx.fillStyle = "rgba(" + col.text + ",0.45)";
             ctx.fillText(":", x, y); x += ctx.measureText(":").width;
@@ -468,7 +468,7 @@
             ctx.fillText(PATH, x, y); x += ctx.measureText(PATH).width;
             ctx.fillStyle = "rgba(" + col.text + ",0.45)";
             ctx.fillText("$ ", x, y); x += ctx.measureText("$ ").width;
-            ctx.fillStyle = "rgba(" + col.text + ",0.62)";
+            ctx.fillStyle = "rgba(" + col.text + ",0.8)";
             ctx.fillText(cmd, x, y);
             return x + ctx.measureText(cmd).width;
         }
@@ -494,7 +494,7 @@
                 if (y < -lh) { break; }
                 var l = p.lines[i];
                 if (l.prompt) { drawPrompt(p.user, l.cmd, x0, y); }
-                else { drawSegs(l.segs, x0, y, 0.34); }
+                else { drawSegs(l.segs, x0, y, 0.5); }
             }
             ctx.restore();
         }
@@ -503,7 +503,7 @@
             ctx.clearRect(0, 0, w, h);
             ctx.font = "400 " + size + "px 'JetBrains Mono', ui-monospace, monospace";
             ctx.textBaseline = "alphabetic";
-            ctx.globalAlpha = w < 700 ? 0.35 : 0.75;   /* plus discret sur telephone, ou le texte passe par-dessus */
+            ctx.globalAlpha = w < 700 ? 0.5 : 1;   /* plus discret sur telephone, ou le texte passe par-dessus */
             panes.forEach(drawPane);
             /* separation entre deux terminaux, comme dans tmux, effacee au centre derriere le texte */
             for (var i = 1; i < panes.length; i++) {
