@@ -1586,3 +1586,19 @@ body:has(dialog[open]) {
     transform: none;
     pointer-events: auto;
 }
+
+/* ---- Barre de navigation bleu fonce (sur toutes les pages) ---- */
+.navbar {
+    --text: #eaf3ff;
+    --line: rgba(255, 255, 255, 0.16);
+    --accent: #4f9bff;
+    --accent-rgb: 79, 155, 255;
+    --accent2: #7cc8ff;
+    --accent2-rgb: 124, 200, 255;
+    background: rgba(11, 31, 58, 0.96);
+    color: var(--text);
+}
+
+.navbar .lang-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237cc8ff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
