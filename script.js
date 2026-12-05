@@ -279,7 +279,8 @@
         var ctx = canvas.getContext("2d");
         if (!ctx) { return; }
         var PATH = "~";
-        /* chaque bloc : une commande et ce qu'elle affiche ; [texte, "hi"] = mot mis en valeur */
+        /* chaque bloc : une commande et ce qu'elle affiche, avec les couleurs d'un vrai terminal Debian.
+           [texte, code] : g vert, G vert gras, B bleu gras, b bleu, c cyan, m magenta, R rouge gras */
         var SESSION = [
             { cmd: "whoami", out: ["jeremy"] },
             { cmd: "uname -a", out: ["Linux srv-debian 6.1.0-28-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.1.119-1 x86_64 GNU/Linux"] },
@@ -287,11 +288,11 @@
                 "Hit:1 http://deb.debian.org/debian bookworm InRelease",
                 "Hit:2 http://security.debian.org/debian-security bookworm-security InRelease",
                 "Reading package lists... Done",
-                [["All packages are up to date.", "hi"]]
+                "All packages are up to date."
             ] },
-            { cmd: "ip -br a", out: [
-                "lo               UNKNOWN        127.0.0.1/8 ::1/128",
-                [["ens33            ", ""], ["UP", "hi"], ["             192.168.10.5/24 fe80::20c:29ff:fe4a:1b2c/64", ""]]
+            { cmd: "ip -c -br a", out: [
+                [["lo               ", "c"], ["UNKNOWN        ", ""], ["127.0.0.1/8 ", "m"], ["::1/128", "b"]],
+                [["ens33            ", "c"], ["UP             ", "g"], ["192.168.10.5/24 ", "m"], ["fe80::20c:29ff:fe4a:1b2c/64", "b"]]
             ] },
             { cmd: "ping -c 3 192.168.10.1", out: [
                 "PING 192.168.10.1 (192.168.10.1) 56(84) bytes of data.",
@@ -299,12 +300,12 @@
                 "64 bytes from 192.168.10.1: icmp_seq=2 ttl=64 time=0.388 ms",
                 "64 bytes from 192.168.10.1: icmp_seq=3 ttl=64 time=0.401 ms",
                 "--- 192.168.10.1 ping statistics ---",
-                [["3 packets transmitted, 3 received, ", ""], ["0% packet loss", "hi"]]
+                "3 packets transmitted, 3 received, 0% packet loss, time 2003ms"
             ] },
             { cmd: "systemctl status ssh", out: [
-                [["● ", "hi"], ["ssh.service - OpenBSD Secure Shell server", ""]],
-                "     Loaded: loaded (/lib/systemd/system/ssh.service; enabled)",
-                [["     Active: ", ""], ["active (running)", "hi"], [" since Mon 2026-09-07 08:14:02 CEST", ""]],
+                [["\u25cf ", "g"], ["ssh.service - OpenBSD Secure Shell server", ""]],
+                [["     Loaded: loaded (/lib/systemd/system/ssh.service; ", ""], ["enabled", "g"], ["; preset: enabled)", ""]],
+                [["     Active: ", ""], ["active (running)", "G"], [" since Mon 2026-09-07 08:14:02 CEST", ""]],
                 "   Main PID: 642 (sshd)"
             ] },
             { cmd: "df -h /", out: [
@@ -312,21 +313,23 @@
                 "/dev/sda1        30G  6.2G   22G  23% /"
             ] },
             { cmd: "ls -la /etc/ssh", out: [
-                "drwxr-xr-x   4 root root  4096 Sep  7 08:10 .",
-                "drwxr-xr-x  92 root root  4096 Sep  7 08:12 ..",
+                [["drwxr-xr-x   4 root root  4096 Sep  7 08:10 ", ""], [".", "B"]],
+                [["drwxr-xr-x  92 root root  4096 Sep  7 08:12 ", ""], ["..", "B"]],
                 "-rw-r--r--   1 root root  1650 Sep  7 08:10 ssh_config",
+                [["drwxr-xr-x   2 root root  4096 Sep  7 08:10 ", ""], ["ssh_config.d", "B"]],
                 "-rw-------   1 root root   505 Sep  7 08:10 ssh_host_ed25519_key",
-                "-rw-r--r--   1 root root  3223 Sep  7 08:10 sshd_config"
+                "-rw-r--r--   1 root root  3223 Sep  7 08:10 sshd_config",
+                [["drwxr-xr-x   2 root root  4096 Sep  7 08:10 ", ""], ["sshd_config.d", "B"]]
             ] },
             { cmd: "sudo ufw status", out: [
-                [["Status: ", ""], ["active", "hi"]],
+                "Status: active",
                 "To                         Action      From",
-                [["22/tcp                     ", ""], ["ALLOW", "hi"], ["       192.168.10.0/24", ""]],
-                [["80/tcp                     ", ""], ["ALLOW", "hi"], ["       Anywhere", ""]]
+                "22/tcp                     ALLOW       192.168.10.0/24",
+                "80/tcp                     ALLOW       Anywhere"
             ] },
             { cmd: "ss -tulpn | grep LISTEN", out: [
-                "tcp   LISTEN 0  128   0.0.0.0:22    0.0.0.0:*   users:((\"sshd\",pid=642))",
-                "tcp   LISTEN 0  511   0.0.0.0:80    0.0.0.0:*   users:((\"nginx\",pid=811))"
+                [["tcp   ", ""], ["LISTEN", "R"], [" 0  128   0.0.0.0:22    0.0.0.0:*   users:((\"sshd\",pid=642))", ""]],
+                [["tcp   ", ""], ["LISTEN", "R"], [" 0  511   0.0.0.0:80    0.0.0.0:*   users:((\"nginx\",pid=811))", ""]]
             ] },
             { cmd: "free -h", out: [
                 "               total        used        free      shared  buff/cache   available",
@@ -334,13 +337,18 @@
                 "Swap:          975Mi          0B       975Mi"
             ] },
             { cmd: "sudo tail -n 2 /var/log/auth.log", out: [
-                [["sshd[1934]: ", ""], ["Accepted publickey", "hi"], [" for jeremy from 192.168.10.20 port 51522 ssh2", ""]],
+                "sshd[1934]: Accepted publickey for jeremy from 192.168.10.20 port 51522 ssh2",
                 "sshd[1934]: pam_unix(sshd:session): session opened for user jeremy(uid=1000)"
             ] },
             { cmd: "sudo systemctl restart nginx", out: [] },
             { cmd: "dig +short yirmeyah.dev", out: ["185.199.108.153", "185.199.109.153"] },
             { cmd: "cat /etc/hostname", out: ["srv-debian"] }
         ];
+        /* palette d'un terminal sur fond noir (les codes en majuscule sont en gras) */
+        var ANSI = {
+            g: "115, 210, 22", G: "138, 226, 52", B: "114, 159, 207", b: "114, 159, 207",
+            c: "52, 226, 226", m: "173, 127, 168", R: "239, 41, 41"
+        };
         var HOSTS = ["srv-debian", "srv-web01"];   /* un terminal par serveur sur les grands ecrans */
         var w = 0, h = 0, dpr = 1, size = 13, lh = 21, padX = 24, panes = [];
         var raf = null, onScreen = true, last = 0;
@@ -450,26 +458,38 @@
             if (still) { draw(); }
         }
 
+        function font(bold) {
+            ctx.font = (bold ? "700 " : "400 ") + size + "px 'JetBrains Mono', ui-monospace, monospace";
+        }
+
+        /* segment colore : plus lumineux que le texte normal, en gras si le code est en majuscule */
         function drawSegs(segs, x, y, alpha) {
             segs.forEach(function (s) {
-                var c = s[1] === "hi" ? col.user : col.out;
-                ctx.fillStyle = "rgba(" + c + "," + (s[1] === "hi" ? alpha * 1.5 : alpha).toFixed(3) + ")";
+                var c = ANSI[s[1]];
+                var bold = !!c && s[1] === s[1].toUpperCase();
+                if (bold) { font(true); }
+                ctx.fillStyle = "rgba(" + (c || col.out) + "," + (c ? Math.min(1, alpha * 1.7) : alpha).toFixed(3) + ")";
                 ctx.fillText(s[0], x, y);
                 x += ctx.measureText(s[0]).width;
+                if (bold) { font(false); }
             });
             return x;
         }
 
+        /* invite Debian par defaut : utilisateur@machine en vert gras, dossier en bleu gras */
         function drawPrompt(user, cmd, x, y) {
-            ctx.fillStyle = "rgba(" + col.user + ",0.85)";
+            font(true);
+            ctx.fillStyle = "rgba(" + ANSI.G + ",0.9)";
             ctx.fillText(user, x, y); x += ctx.measureText(user).width;
-            ctx.fillStyle = "rgba(" + col.text + ",0.45)";
-            ctx.fillText(":", x, y); x += ctx.measureText(":").width;
-            ctx.fillStyle = "rgba(" + col.path + ",0.75)";
-            ctx.fillText(PATH, x, y); x += ctx.measureText(PATH).width;
-            ctx.fillStyle = "rgba(" + col.text + ",0.45)";
-            ctx.fillText("$ ", x, y); x += ctx.measureText("$ ").width;
+            font(false);
             ctx.fillStyle = "rgba(" + col.text + ",0.8)";
+            ctx.fillText(":", x, y); x += ctx.measureText(":").width;
+            font(true);
+            ctx.fillStyle = "rgba(" + ANSI.B + ",0.9)";
+            ctx.fillText(PATH, x, y); x += ctx.measureText(PATH).width;
+            font(false);
+            ctx.fillStyle = "rgba(" + col.text + ",0.8)";
+            ctx.fillText("$ ", x, y); x += ctx.measureText("$ ").width;
             ctx.fillText(cmd, x, y);
             return x + ctx.measureText(cmd).width;
         }
@@ -502,7 +522,7 @@
 
         function draw() {
             ctx.clearRect(0, 0, w, h);
-            ctx.font = "400 " + size + "px 'JetBrains Mono', ui-monospace, monospace";
+            font(false);
             ctx.textBaseline = "alphabetic";
             ctx.globalAlpha = w < 700 ? 0.5 : 1;   /* plus discret sur telephone, ou le texte passe par-dessus */
             panes.forEach(drawPane);
