@@ -1484,6 +1484,27 @@ body:has(dialog[open]) {
     background: radial-gradient(ellipse 55% 50% at 50% 48%, rgba(10, 10, 10, 0.85) 0%, rgba(10, 10, 10, 0.3) 60%, transparent 100%);
 }
 
+/* panneau sombre et floute derriere le texte, pour le lire facilement par-dessus le terminal */
+.page-home .hero-left {
+    padding: 44px 48px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(10, 10, 10, 0.78);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.page-home .hero-text {
+    color: #d4d4d4;
+}
+
+@media (max-width: 700px) {
+    .page-home .hero-left {
+        padding: 30px 20px;
+    }
+}
+
 /* ---- Phrases qui s'ecrivent puis s'effacent sous le nom ---- */
 .role-rotator .role-typed::before {
     content: attr(data-text);
