@@ -1608,6 +1608,11 @@ body:has(dialog[open]) {
     pointer-events: auto;
 }
 
+/* les initiales YK ramenent a l'accueil */
+a.logo {
+    text-decoration: none;
+}
+
 /* ---- Barre de navigation noire (sur toutes les pages) ---- */
 .navbar {
     --text: #f5f5f5;
