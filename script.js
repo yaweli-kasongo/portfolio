@@ -127,7 +127,7 @@
         var jobs = prepareTyping([
             [".hero .name", 60],
             [".hero .role", 35],
-            [".hero .hero-text", 14]
+            [".hero .hero-text", 28, "words"]
         ]);
         /* les phrases commencent a defiler une fois le nom ecrit */
         jobs.splice(1, 0, { start: function () { if (rotator) { rotator.start(); } }, done: false });
@@ -170,7 +170,7 @@
             layer.setAttribute("aria-hidden", "true");
             el.classList.add("typing");
             el.appendChild(layer);
-            jobs.push({ el: el, layer: layer, speed: item[1], done: false, timer: null });
+            jobs.push({ el: el, layer: layer, speed: item[1], mode: item[2] || "type", done: false, timer: null });
         });
         /* changement de langue pendant la frappe : on affiche tout de suite le texte complet */
         document.addEventListener("langchange", function () { jobs.forEach(finish); });
@@ -202,6 +202,7 @@
             if (job.done) { next(); return; }
             if (job.start) { finish(job); next(); return; }
             var text = fullText(job);
+            if (job.mode === "words") { revealWords(job, text, next); return; }
             var k = 0;
             job.layer.classList.add("is-active");   /* curseur seulement sur le texte en cours */
             (function tick() {
@@ -216,6 +217,25 @@
                 job.timer = setTimeout(tick, job.speed);
             })();
         })();
+    }
+
+    /* ---- Paragraphe : les mots apparaissent l'un apres l'autre (fondu, flou, petite montee),
+       bien plus vite que la frappe lettre par lettre ---- */
+    function revealWords(job, text, next) {
+        var words = text.split(" ");
+        words.forEach(function (word, i) {
+            if (i > 0) { job.layer.appendChild(document.createTextNode(" ")); }
+            var span = document.createElement("span");
+            span.className = "w";
+            span.textContent = word;
+            span.style.animationDelay = (i * job.speed) + "ms";
+            job.layer.appendChild(span);
+        });
+        /* a la fin de la derniere animation, le vrai texte reprend sa place */
+        job.timer = setTimeout(function () {
+            finish(job);
+            next();
+        }, words.length * job.speed + 500);
     }
 
     /* ---- Phrases sous le nom : ecrite, gardee 2 s, effacee, puis la suivante, en boucle.

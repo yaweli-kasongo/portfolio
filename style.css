@@ -1559,6 +1559,18 @@ body:has(dialog[open]) {
     animation: blink 1.1s steps(1) infinite;
 }
 
+/* paragraphe de l'accueil : apparition mot par mot */
+.typed-layer .w {
+    display: inline-block;
+    opacity: 0;
+    animation: wordIn 0.45s ease-out forwards;
+}
+
+@keyframes wordIn {
+    from { opacity: 0; filter: blur(6px); transform: translateY(0.35em); }
+    to   { opacity: 1; filter: none; transform: none; }
+}
+
 /* le nom garde son degrade pendant la frappe */
 .name .typed-layer {
     background: inherit;
