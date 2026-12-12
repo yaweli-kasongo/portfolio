@@ -1,15 +1,15 @@
 :root {
-    --bg: #262626;
-    --surface: #303030;
+    --bg: #363636;
+    --surface: #414141;
     --text: #f5f5f5;
-    --text-soft: #bdbdbd;
+    --text-soft: #cccccc;
     --line: rgba(255, 255, 255, 0.12);
     --accent: #ffffff;
     --accent-rgb: 255, 255, 255;
     --accent-hover: #d4d4d4;
     --accent-text: #ffffff;
     --on-accent: #0a0a0a;
-    --nav-bg: rgba(38, 38, 38, 0.8);
+    --nav-bg: rgba(54, 54, 54, 0.8);
     --glow: 0.12;
     --radius: 28px;
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
@@ -1144,7 +1144,7 @@ footer {
 }
 
 .lang-select option {
-    background: #303030;
+    background: #414141;
     color: #f5f5f5;
 }
 
@@ -1461,7 +1461,7 @@ body:has(dialog[open]) {
     min-height: calc(100svh - 53px);
     background:
         radial-gradient(ellipse 80% 60% at 50% 0%, rgba(var(--accent-rgb), 0.07) 0%, transparent 70%),
-        linear-gradient(180deg, #2e2e2e 0%, var(--bg) 100%);
+        linear-gradient(180deg, #3e3e3e 0%, var(--bg) 100%);
 }
 
 .hero-circuit {
@@ -1481,7 +1481,7 @@ body:has(dialog[open]) {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: radial-gradient(ellipse 55% 50% at 50% 48%, rgba(38, 38, 38, 0.85) 0%, rgba(38, 38, 38, 0.3) 60%, transparent 100%);
+    background: radial-gradient(ellipse 55% 50% at 50% 48%, rgba(54, 54, 54, 0.85) 0%, rgba(54, 54, 54, 0.3) 60%, transparent 100%);
 }
 
 /* panneau sombre et floute derriere le texte, pour le lire facilement par-dessus le terminal */
@@ -1489,7 +1489,7 @@ body:has(dialog[open]) {
     padding: 44px 48px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    background: rgba(38, 38, 38, 0.8);
+    background: rgba(54, 54, 54, 0.82);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
@@ -1625,18 +1625,24 @@ a.logo {
     text-decoration: none;
 }
 
-/* ---- Barre de navigation gris fonce (sur toutes les pages) ---- */
+/* ---- Barre de navigation blanche (sur toutes les pages) ---- */
 .navbar {
-    --text: #f5f5f5;
-    --line: rgba(255, 255, 255, 0.16);
-    --accent: #ffffff;
-    --accent-rgb: 255, 255, 255;
-    --accent2: #d4d4d4;
-    --accent2-rgb: 212, 212, 212;
-    background: rgba(28, 28, 28, 0.95);
+    --text: #1a1a1a;
+    --line: rgba(0, 0, 0, 0.12);
+    --accent: #1a1a1a;
+    --accent-rgb: 26, 26, 26;
+    --accent2: #555555;
+    --accent2-rgb: 85, 85, 85;
+    background: rgba(255, 255, 255, 0.97);
     color: var(--text);
 }
 
+/* page en cours : noir et gras, sans lueur (elle brouillait le texte sur le blanc) */
+.navbar nav a.active {
+    color: #000000;
+    text-shadow: none;
+}
+
 .navbar .lang-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231a1a1a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
